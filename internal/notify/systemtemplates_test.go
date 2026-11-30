@@ -18,29 +18,29 @@ import (
 // the legacy text) secret.
 func TestBuiltinTemplates(t *testing.T) {
 	want := map[string]struct{ vars, required, secret string }{
-		"auth.invite":                {"link,tenant,valid_for", "link,valid_for", "link"},
-		"auth.account_reset":         {"link,valid_for", "link,valid_for", "link"},
-		"auth.recovery":              {"link,valid_for", "link,valid_for", "link"},
-		"auth.message":               {"subject,text", "subject,text", "text"},
-		"warden.share":               {"expires,link,message,openings,secret_name", "expires,link,openings,secret_name", "link"},
-		"lcm.certificates_expiring":  {"certificates,count,days,tenant", "certificates,count,days", ""},
-		"signing.invitation":         {"document,link,sender,signer", "document,link,signer", ""},
-		"signing.next_signer":        {"document,link,sender,signer", "document,link,signer", ""},
-		"signing.certificate_setup":  {"link,signer", "link,signer", ""},
-		"signing.reminder":           {"document,link,reminder_no,sender,signer", "document,link,reminder_no,signer", ""},
-		"signing.completed":          {"document,link,recipient", "document,link", ""},
-		"signing.declined":           {"document,link,reason,recipient,signer", "document,link,reason,signer", ""},
-		"signing.cancelled":          {"document,link,reason,recipient", "document,link,reason", ""},
-		"signing.expired":            {"document,link,recipient", "document,link", ""},
-		"signing.certificate_locked": {"link,locked_until,signer", "link,locked_until,signer", ""},
-		"hr.request_submitted":       {"AbsenceType,ApproverName,Days,EmployeeName,EndDate,Reason,ReviewURL,StartDate", "AbsenceType,Days,EmployeeName,EndDate,ReviewURL,StartDate", ""},
-		"hr.request_approved":        {"AbsenceType,Days,EmployeeName,EndDate,RequestURL,ReviewerName,StartDate", "AbsenceType,Days,EndDate,RequestURL,StartDate", ""},
-		"hr.request_rejected":        {"AbsenceType,Days,EmployeeName,EndDate,RequestURL,ReviewNotes,ReviewerName,StartDate", "AbsenceType,Days,EndDate,RequestURL,StartDate", ""},
-		"hr.request_revoked":         {"AbsenceType,Days,EmployeeName,EndDate,Reason,RequestURL,ReviewerName,StartDate", "AbsenceType,Days,EndDate,RequestURL,StartDate", ""},
-		"hr.signing_failed":          {"AbsenceType,EmployeeName,EndDate,Outcome,RecipientName,RequestURL,StartDate", "AbsenceType,EmployeeName,EndDate,Outcome,RequestURL,StartDate", ""},
-		"hr.allowance_overdrawn":     {"AbsenceType,EmployeeName,Remaining,RequestURL,Year", "AbsenceType,EmployeeName,Remaining,RequestURL,Year", ""},
+		"auth.invite":                  {"link,tenant,valid_for", "link,valid_for", "link"},
+		"auth.account_reset":           {"link,valid_for", "link,valid_for", "link"},
+		"auth.recovery":                {"link,valid_for", "link,valid_for", "link"},
+		"auth.message":                 {"subject,text", "subject,text", "text"},
+		"warden.share":                 {"expires,link,message,openings,secret_name", "expires,link,openings,secret_name", "link"},
+		"lcm.certificates_expiring":    {"certificates,count,days,link,tenant", "certificates,count,days", ""},
+		"signing.invitation":           {"document,link,sender,signer", "document,link,signer", ""},
+		"signing.next_signer":          {"document,link,sender,signer", "document,link,signer", ""},
+		"signing.certificate_setup":    {"link,signer", "link,signer", ""},
+		"signing.reminder":             {"document,link,reminder_no,sender,signer", "document,link,reminder_no,signer", ""},
+		"signing.completed":            {"document,link,recipient", "document,link", ""},
+		"signing.declined":             {"document,link,reason,recipient,signer", "document,link,reason,signer", ""},
+		"signing.cancelled":            {"document,link,reason,recipient", "document,link,reason", ""},
+		"signing.expired":              {"document,link,recipient", "document,link", ""},
+		"signing.certificate_locked":   {"link,locked_until,signer", "link,locked_until,signer", ""},
+		"hr.request_submitted":         {"AbsenceType,ApproverName,Days,EmployeeName,EndDate,Reason,ReviewURL,StartDate", "AbsenceType,Days,EmployeeName,EndDate,ReviewURL,StartDate", ""},
+		"hr.request_approved":          {"AbsenceType,Days,EmployeeName,EndDate,RequestURL,ReviewerName,StartDate", "AbsenceType,Days,EndDate,RequestURL,StartDate", ""},
+		"hr.request_rejected":          {"AbsenceType,Days,EmployeeName,EndDate,RequestURL,ReviewNotes,ReviewerName,StartDate", "AbsenceType,Days,EndDate,RequestURL,StartDate", ""},
+		"hr.request_revoked":           {"AbsenceType,Days,EmployeeName,EndDate,Reason,RequestURL,ReviewerName,StartDate", "AbsenceType,Days,EndDate,RequestURL,StartDate", ""},
+		"hr.signing_failed":            {"AbsenceType,EmployeeName,EndDate,Outcome,RecipientName,RequestURL,StartDate", "AbsenceType,EmployeeName,EndDate,Outcome,RequestURL,StartDate", ""},
+		"hr.allowance_overdrawn":       {"AbsenceType,EmployeeName,Remaining,RequestURL,Year", "AbsenceType,EmployeeName,Remaining,RequestURL,Year", ""},
 		"deployer.deployment_finished": {"certificate,duration,failed,finished_at,job_id,link,results,status,succeeded,target,total,triggered_by", "status,succeeded,target,total,triggered_by", ""},
-		"teleport.invite":            {"cluster_id,cluster_name,display_name,expires_at,invite_url,teleport_username", "cluster_name,display_name,expires_at,invite_url,teleport_username", "invite_url"},
+		"teleport.invite":              {"cluster_id,cluster_name,display_name,expires_at,invite_url,teleport_username", "cluster_name,display_name,expires_at,invite_url,teleport_username", "invite_url"},
 		"teleport.alert": {"cluster_id,cluster_name,condition,count,display_name,event_code,event_id,event_type,hostname,kind,offline_since,resource,resource_id,rule_id,rule_name,summary,time,user,window_minutes",
 			"cluster_name,condition,display_name,time", ""},
 		"teleport.cluster_unreachable": {"cluster_id,cluster_name,display_name,expires_at,last_contact_at,status,status_reason", "cluster_name,display_name,status,status_reason", ""},
@@ -165,13 +165,35 @@ func TestCertificatesExpiringTemplate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sent, _, err := c.RenderRedacted(context.Background(), map[string]string{"days": "7", "count": "2", "certificates": "a.example.org — 2026-10-01\n<b>b</b>", "tenant": "Acme"}, st.Secret)
+	sent, _, err := c.RenderRedacted(context.Background(), map[string]string{"days": "7", "count": "2", "certificates": "a.example.org — 2026-10-01\n<b>b</b>", "tenant": "Acme", "link": ""}, st.Secret)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if sent.Subject != "2 certificate(s) expire within 7 days" || !strings.Contains(sent.Body, `<div style="white-space: pre-wrap">`) ||
 		!strings.Contains(sent.Body, "&lt;b&gt;b&lt;/b&gt;") || !strings.Contains(sent.Body, "a.example.org") || !strings.Contains(sent.Body, "Acme") {
 		t.Fatalf("rendered %+v", sent)
+	}
+	if strings.Contains(sent.Body, "Open the certificates") {
+		t.Fatalf("link rendered without a link:\n%s", sent.Body)
+	}
+}
+
+// TestCertificatesExpiringReminder: lcm's daily reminder renders the
+// per-certificate lines (portal addresses included) escaped and the list
+// link when given.
+func TestCertificatesExpiringReminder(t *testing.T) {
+	vars := map[string]string{"days": "15", "count": "2",
+		"certificates": "- www.example.org — serial 0a1b — expires 2026-12-10T08:00:00Z (9 day(s) left) — https://portal.test/lcm/certificates?id=c1\n- <i>x</i> — id c2 — expires 2026-12-12T08:00:00Z (11 day(s) left)",
+		"link":         "https://portal.test/lcm/certificates"}
+	sent, _ := teleportRender(t, "lcm.certificates_expiring", vars)
+	if sent.Subject != "2 certificate(s) expire within 15 days" {
+		t.Fatalf("subject %q", sent.Subject)
+	}
+	for _, want := range []string{"serial 0a1b", "(9 day(s) left)", "https://portal.test/lcm/certificates?id=c1", "&lt;i&gt;x&lt;/i&gt;",
+		`href="https://portal.test/lcm/certificates"`, "Open the certificates"} {
+		if !strings.Contains(sent.Body, want) {
+			t.Errorf("body lacks %q:\n%s", want, sent.Body)
+		}
 	}
 }
 
