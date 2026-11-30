@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **`lcm.certificates_expiring` takes an optional `link`** (the portal's
+  certificate list) for lcm's daily expiring-certificates reminder to the
+  tenant's administrators; the footer no longer names the scheduled task.
+  Existing sends without `link` render as before.
 - **Teleport system templates**: `teleport.invite` (one-time `invite_url`,
   redacted in the log), `teleport.alert`, `teleport.cluster_unreachable` and
   `teleport.credential_expiring` are seeded in the platform tenant at start,
