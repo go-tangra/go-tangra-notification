@@ -33,6 +33,8 @@ subject or body uses.
 | `join` | `{{join ", " .a .b}}` | `a, b` |
 | `lines` | `{{range lines .results}}<li>{{.}}</li>{{end}}` | one item per non-blank line of `results` |
 | `contains` | `{{if contains .status "fail"}}...{{end}}` | true when `status` contains `fail` |
+| `split` | `{{$p := split .line " — "}}{{index $p 0}}` | the parts of `line` between each ` — ` |
+| `trimPrefix` | `{{trimPrefix .name "- "}}` | `name` without a leading `- ` |
 
 Go template actions such as `{{if .message}}...{{end}}` work too.
 

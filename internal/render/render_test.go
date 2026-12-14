@@ -173,3 +173,17 @@ func TestLinesAndContains(t *testing.T) {
 		t.Fatalf("subject %q body %q", subject, body)
 	}
 }
+
+func TestSplitAndTrimPrefix(t *testing.T) {
+	c, err := Parse(`x`, `{{range lines .s}}{{$p := split . " — "}}[{{trimPrefix (index $p 0) "- "}}|{{len $p}}]{{end}}`, KindHTML)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, body, err := c.Render(context.Background(), map[string]string{"s": "- a <b> — x — y\nplain"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body != "[a &lt;b&gt;|3][plain|1]" {
+		t.Fatalf("body %q", body)
+	}
+}

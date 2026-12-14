@@ -96,13 +96,25 @@ var SystemTemplates = []SystemTemplate{
 		// certificates is a plain-text list pre-rendered by lcm (one line per
 		// certificate, with its portal address when lcm knows the portal); it
 		// is escaped and kept preformatted. link opens the certificate list.
+		// Coloured like deployer.deployment_finished: an amber banner (red
+		// when a certificate has 3 days or less), and one row per line,
+		// red at <= 3 days left, amber at <= 7. Lines are lcm's
+		// "- name — serial X — expires T (N day(s) left)[ — url]"; any other
+		// line is shown plain.
 		Key:     "lcm.certificates_expiring",
-		Subject: `{{.count}} certificate(s) expire within {{.days}} days`,
-		Body: `<p>Hello,</p>
-<p>{{.count}} certificate(s){{if .tenant}} of <strong>{{.tenant}}</strong>{{end}} expire within the next {{.days}} days. Renew or replace them before they expire:</p>
-<div style="white-space: pre-wrap">{{.certificates}}</div>
-{{if .link}}<p><a href="{{.link}}">Open the certificates</a></p>
-{{end}}<p>This digest is sent by the certificate lifecycle module.</p>`,
+		Subject: `{{if or (contains .certificates "(0 day") (contains .certificates "(1 day") (contains .certificates "(2 day") (contains .certificates "(3 day")}}✖ {{.count}} certificate(s) expire within {{.days}} days, some within 3 days{{else}}⚠ {{.count}} certificate(s) expire within {{.days}} days{{end}}`,
+		Body: `<div style="font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;color:#1f2328;max-width:640px">
+{{if or (contains .certificates "(0 day") (contains .certificates "(1 day") (contains .certificates "(2 day") (contains .certificates "(3 day")}}<div style="background:#ffebe9;border-left:6px solid #cf222e;color:#82071e;padding:12px 16px;border-radius:6px;margin:0 0 16px"><strong style="font-size:16px">✖ Certificates expire within 3 days</strong><br>{{.count}} certificate(s){{if .tenant}} of <strong>{{.tenant}}</strong>{{end}} expire within the next {{.days}} days. Renew or replace them now.</div>
+{{else}}<div style="background:#fff8c5;border-left:6px solid #bf8700;color:#6c4400;padding:12px 16px;border-radius:6px;margin:0 0 16px"><strong style="font-size:16px">⚠ Certificates expire soon</strong><br>{{.count}} certificate(s){{if .tenant}} of <strong>{{.tenant}}</strong>{{end}} expire within the next {{.days}} days. Renew or replace them before they expire.</div>
+{{end}}<table style="border-collapse:collapse;width:100%;margin:0 0 16px;border:1px solid #d1d9e0" cellpadding="0" cellspacing="0">
+{{range lines .certificates}}{{$p := split . " — "}}{{if ge (len $p) 3}}{{if or (contains . "(0 day") (contains . "(1 day") (contains . "(2 day") (contains . "(3 day")}}<tr><td style="background:#ffebe9;color:#82071e;padding:8px 12px;border-bottom:1px solid #d1d9e0;width:20px;vertical-align:top"><strong>✖</strong></td><td style="background:#ffebe9;color:#82071e;padding:8px 12px;border-bottom:1px solid #d1d9e0"><strong>{{trimPrefix (index $p 0) "- "}}</strong> <span style="font-size:12px">{{index $p 1}}</span><br><strong>{{index $p 2}}</strong>{{if ge (len $p) 4}} <a href="{{index $p 3}}" style="color:#82071e">Open</a>{{end}}</td></tr>
+{{else if or (contains . "(4 day") (contains . "(5 day") (contains . "(6 day") (contains . "(7 day")}}<tr><td style="background:#fff8c5;color:#6c4400;padding:8px 12px;border-bottom:1px solid #d1d9e0;width:20px;vertical-align:top"><strong>⚠</strong></td><td style="background:#fff8c5;color:#6c4400;padding:8px 12px;border-bottom:1px solid #d1d9e0"><strong>{{trimPrefix (index $p 0) "- "}}</strong> <span style="font-size:12px">{{index $p 1}}</span><br>{{index $p 2}}{{if ge (len $p) 4}} <a href="{{index $p 3}}" style="color:#6c4400">Open</a>{{end}}</td></tr>
+{{else}}<tr><td style="color:#bf8700;padding:8px 12px;border-bottom:1px solid #d1d9e0;width:20px;vertical-align:top">•</td><td style="padding:8px 12px;border-bottom:1px solid #d1d9e0"><strong>{{trimPrefix (index $p 0) "- "}}</strong> <span style="color:#59636e;font-size:12px">{{index $p 1}}</span><br>{{index $p 2}}{{if ge (len $p) 4}} <a href="{{index $p 3}}">Open</a>{{end}}</td></tr>
+{{end}}{{else}}<tr><td style="padding:8px 12px;border-bottom:1px solid #d1d9e0;width:20px"></td><td style="color:#59636e;padding:8px 12px;border-bottom:1px solid #d1d9e0">{{.}}</td></tr>
+{{end}}{{end}}</table>
+{{if .link}}<p style="margin:0 0 16px"><a href="{{.link}}" style="display:inline-block;background:{{if or (contains .certificates "(0 day") (contains .certificates "(1 day") (contains .certificates "(2 day") (contains .certificates "(3 day")}}#cf222e{{else}}#bf8700{{end}};color:#ffffff;text-decoration:none;padding:8px 16px;border-radius:6px;font-weight:600">Open the certificates</a></p>
+{{end}}<p style="margin:0;color:#59636e;font-size:12px">This daily digest is sent by the certificate lifecycle module to the certificate administrators.</p>
+</div>`,
 		Variables: []string{"days", "count", "certificates", "tenant", "link"},
 		Required:  []string{"days", "count", "certificates"},
 	},
