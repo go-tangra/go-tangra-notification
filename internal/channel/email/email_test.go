@@ -272,6 +272,10 @@ func TestHeaderSafeAndBuild(t *testing.T) {
 	if got := TextFromHTML("<div>a</div><p>b &lt; c</p>"); got != "a\nb < c" {
 		t.Fatalf("text from html %q", got)
 	}
+	// Table cells stay apart in the text part.
+	if got := TextFromHTML("<table><tr><td>Target</td><td>edge</td></tr><tr><td>✖</td><td>f5 — failed</td></tr></table>"); got != "Target edge\n✖ f5 — failed" {
+		t.Fatalf("text from table %q", got)
+	}
 	// Long subjects fold into a chain of encoded words that decodes back unchanged (RFC 5322 line limits).
 	long := strings.Repeat("Ünïcode subject ", 40) + "end"
 	folded := encodeSubject(long)

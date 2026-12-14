@@ -109,7 +109,8 @@ func TestEnsureSystemTemplates(t *testing.T) {
 	}
 	// An operator edit survives; an older built-in wording is refreshed without touching the edit.
 	row, _ := f.ms.TemplateByKey(ctx, tP, "auth.invite")
-	row.Subject, row.Body = "Welcome to Tangra", "<p>Join: {{.link}} ({{.valid_for}})</p>"
+	op := "user-1"
+	row.Subject, row.Body, row.UpdatedBy = "Welcome to Tangra", "<p>Join: {{.link}} ({{.valid_for}})</p>", &op
 	row.BuiltinSubject, row.SecretVariables = "old wording", []string{}
 	f.ms.Templates[row.ID] = row
 	if res, err := f.tp.EnsureSystemTemplates(ctx, tP); err != nil || res.Created != 0 || res.Refreshed != 1 {
@@ -123,6 +124,69 @@ func TestEnsureSystemTemplates(t *testing.T) {
 	if n := len(f.ms.AuditEvents(tP, "template_created")); n != len(SystemTemplates) {
 		t.Fatalf("audit %d", n)
 	}
+}
+
+// A system template nobody edited follows a new built-in wording: never
+// saved by a user, or saved back to the built-in (restored). An edited one
+// keeps its wording.
+func TestEnsureSystemTemplatesFollowBuiltin(t *testing.T) {
+	f := newFx(t)
+	ctx := context.Background()
+	if _, err := f.tp.EnsureSystemTemplates(ctx, tP); err != nil {
+		t.Fatal(err)
+	}
+	op := "user-1"
+	set := func(key, subject, body string, by *string) {
+		row, _ := f.ms.TemplateByKey(ctx, tP, key)
+		row.Subject, row.Body, row.BuiltinSubject, row.BuiltinBody, row.UpdatedBy = subject, body, subject, body, by
+		f.ms.Templates[row.ID] = row
+	}
+	// Older wording, never saved by a user.
+	set("auth.invite", "old subject", "old {{.link}} {{.valid_for}}", nil)
+	// Restored by a user: still the built-in wording.
+	set("auth.recovery", "old subject", "old {{.link}} {{.valid_for}}", &op)
+	// Edited by a user: different from the built-in.
+	row, _ := f.ms.TemplateByKey(ctx, tP, "auth.account_reset")
+	row.Subject, row.BuiltinSubject, row.UpdatedBy = "mine", "old subject", &op
+	f.ms.Templates[row.ID] = row
+	// Stale wording whose built-in was already refreshed (seeded before
+	// unedited templates followed the built-in), never saved by a user.
+	row, _ = f.ms.TemplateByKey(ctx, tP, "auth.message")
+	row.Body = "<p>{{.subject}} {{.text}}</p>"
+	f.ms.Templates[row.ID] = row
+
+	res, err := f.tp.EnsureSystemTemplates(ctx, tP)
+	if err != nil || res.Refreshed != 3 || res.Updated != 3 {
+		t.Fatalf("%+v %v", res, err)
+	}
+	for _, key := range []string{"auth.invite", "auth.recovery", "auth.message"} {
+		got, _ := f.ms.TemplateByKey(ctx, tP, key)
+		st := builtinTemplate(t, key)
+		if got.Subject != st.Subject || got.Body != st.Body || got.BuiltinBody != st.Body {
+			t.Errorf("%s did not follow the built-in: %+v", key, got)
+		}
+	}
+	if got, _ := f.ms.TemplateByKey(ctx, tP, "auth.account_reset"); got.Subject != "mine" {
+		t.Fatalf("edit overwritten: %+v", got)
+	}
+	f.aw.Flush()
+	if n := len(f.ms.AuditEvents(tP, "template_updated")); n != 3 {
+		t.Fatalf("template_updated audit %d", n)
+	}
+	if res, err := f.tp.EnsureSystemTemplates(ctx, tP); err != nil || res.Refreshed != 0 || res.Updated != 0 {
+		t.Fatalf("second %+v %v", res, err)
+	}
+}
+
+func builtinTemplate(t *testing.T, key string) SystemTemplate {
+	t.Helper()
+	for _, st := range SystemTemplates {
+		if st.Key == key {
+			return st
+		}
+	}
+	t.Fatalf("no system template %s", key)
+	return SystemTemplate{}
 }
 
 func TestEnsureSystemTemplatesFailures(t *testing.T) {
@@ -349,18 +413,32 @@ func TestTeleportTemplates(t *testing.T) {
 
 func TestDeployerDeploymentFinishedRenders(t *testing.T) {
 	vars := map[string]string{"target": "edge <lb>", "status": "partial", "triggered_by": "auto_renewal", "total": "3", "succeeded": "2", "failed": "1",
-		"certificate": "www.example.com", "results": "nginx-1 — completed\nf5-prod — failed: connection refused", "link": "https://portal.test/deployer/jobs/j1"}
+		"certificate": "www.example.com", "results": "nginx-1 — completed\nf5-prod — failed: connection refused\n\nold-lb — cancelled", "link": "https://portal.test/deployer/jobs/j1"}
 	sent, _ := teleportRender(t, "deployer.deployment_finished", vars)
-	if sent.Subject != "Deployment partial: edge <lb>" {
+	if sent.Subject != "⚠ Deployment partially failed: edge <lb>" {
 		t.Fatalf("subject %q", sent.Subject)
 	}
-	for _, want := range []string{"edge &lt;lb&gt;", "2 of 3 succeeded, 1 failed", "f5-prod — failed: connection refused", "Certificate: www.example.com", `href="https://portal.test/deployer/jobs/j1"`} {
+	for _, want := range []string{
+		"edge &lt;lb&gt;", "1 of 3 configurations of <strong>edge &lt;lb&gt;</strong> failed", "border-left:6px solid #bf8700",
+		`<strong style="color:#cf222e">1 failed</strong> of 3`, ">www.example.com<",
+		`<td style="background:#ffebe9;color:#82071e;padding:8px 12px;border-bottom:1px solid #d1d9e0"><strong>f5-prod — failed: connection refused</strong>`,
+		`<td style="padding:8px 12px;border-bottom:1px solid #d1d9e0">nginx-1 — completed</td>`,
+		`border-bottom:1px solid #d1d9e0">old-lb — cancelled</td>`,
+		`href="https://portal.test/deployer/jobs/j1"`,
+	} {
 		if !strings.Contains(sent.Body, want) {
 			t.Errorf("body lacks %q:\n%s", want, sent.Body)
 		}
 	}
-	vars["failed"], vars["status"], vars["certificate"], vars["link"] = "0", "completed", "", ""
-	if sent, _ = teleportRender(t, "deployer.deployment_finished", vars); strings.Contains(sent.Body, "failed</li>") || strings.Contains(sent.Body, "Certificate:") || strings.Contains(sent.Body, "Open the deployment") {
-		t.Fatalf("optional parts must not render:\n%s", sent.Body)
+	vars["failed"], vars["status"], vars["certificate"], vars["link"], vars["results"] = "0", "completed", "", "", "nginx-1 — completed"
+	sent, _ = teleportRender(t, "deployer.deployment_finished", vars)
+	if sent.Subject != "✔ Deployment completed: edge <lb>" || !strings.Contains(sent.Body, "border-left:6px solid #1a7f37") ||
+		strings.Contains(sent.Body, " failed</strong>") || strings.Contains(sent.Body, "Certificate") || strings.Contains(sent.Body, "Open the deployment") || strings.Contains(sent.Body, "#ffebe9") {
+		t.Fatalf("completed:\n%s\n%s", sent.Subject, sent.Body)
+	}
+	vars["failed"], vars["status"], vars["succeeded"], vars["results"] = "3", "failed", "0", "a — failed: x"
+	sent, _ = teleportRender(t, "deployer.deployment_finished", vars)
+	if sent.Subject != "✖ Deployment failed: edge <lb>" || !strings.Contains(sent.Body, "border-left:6px solid #cf222e") || !strings.Contains(sent.Body, "3 of 3 configurations") {
+		t.Fatalf("failed:\n%s\n%s", sent.Subject, sent.Body)
 	}
 }

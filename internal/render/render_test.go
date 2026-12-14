@@ -157,3 +157,19 @@ func TestSyntaxAndLimits(t *testing.T) {
 	}
 	collect(nil, map[string]bool{})
 }
+
+// lines ranges over the non-blank lines of a value; contains tests a
+// substring. Line values stay escaped in HTML bodies.
+func TestLinesAndContains(t *testing.T) {
+	c, err := Parse(`{{if contains .s "fail"}}bad{{else}}ok{{end}}`, `{{range lines .s}}<li{{if contains . "fail"}} class="x"{{end}}>{{.}}</li>{{end}}`, KindHTML)
+	if err != nil {
+		t.Fatal(err)
+	}
+	subject, body, err := c.Render(context.Background(), map[string]string{"s": "a <b>\n\n  \nc fail\n"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if subject != "bad" || body != `<li>a &lt;b&gt;</li><li class="x">c fail</li>` {
+		t.Fatalf("subject %q body %q", subject, body)
+	}
+}

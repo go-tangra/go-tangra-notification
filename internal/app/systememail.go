@@ -16,9 +16,9 @@ import (
 func (a *App) SeedSystemEmail(ctx context.Context) {
 	tenant := a.Cfg.PlatformTenantID
 	if res, err := a.Templates.EnsureSystemTemplates(ctx, tenant); err != nil {
-		a.Log.Error("system templates", "tenant", tenant, "created", res.Created, "refreshed", res.Refreshed, "err", err)
+		a.Log.Error("system templates", "tenant", tenant, "created", res.Created, "refreshed", res.Refreshed, "updated", res.Updated, "err", err)
 	} else {
-		a.Log.Info("system templates ready", "tenant", tenant, "created", res.Created, "refreshed", res.Refreshed)
+		a.Log.Info("system templates ready", "tenant", tenant, "created", res.Created, "refreshed", res.Refreshed, "updated", res.Updated)
 	}
 	var pe *notify.PlatformEmail
 	if p := a.Cfg.PlatformEmail; p != nil {
