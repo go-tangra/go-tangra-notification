@@ -32,11 +32,11 @@ var SystemTemplates = []SystemTemplate{
 	{
 		Key:     "auth.invite",
 		Subject: `You are invited{{if .tenant}} to {{.tenant}}{{end}}`,
-		Body: `<p>Hello,</p>
+		Body: styled(toneInfo, `You are invited{{if .tenant}} to {{.tenant}}{{end}}`, `<p>Hello,</p>
 <p>You have been invited to {{if .tenant}}<strong>{{.tenant}}</strong> on {{end}}the platform. Open the link below to choose your password and activate your account.</p>
 <p><a href="{{.link}}">Accept the invitation</a></p>
-` + linkHint + `
-<p>The link works once and expires in {{.valid_for}}. If you did not expect this invitation, you can ignore this message.</p>`,
+`+linkHint+`
+<p>The link works once and expires in {{.valid_for}}. If you did not expect this invitation, you can ignore this message.</p>`),
 		Variables: []string{"link", "valid_for", "tenant"},
 		Required:  []string{"link", "valid_for"},
 		Secret:    []string{"link"},
@@ -44,11 +44,11 @@ var SystemTemplates = []SystemTemplate{
 	{
 		Key:     "auth.account_reset",
 		Subject: `Your account has been reset`,
-		Body: `<p>Hello,</p>
+		Body: styled(toneWarning, `Your account was reset`, `<p>Hello,</p>
 <p>An administrator has reset your account. Open the link below to choose a new password.</p>
 <p><a href="{{.link}}">Set a new password</a></p>
-` + linkHint + `
-<p>The link works once and expires in {{.valid_for}}. If you did not expect this, contact your administrator.</p>`,
+`+linkHint+`
+<p>The link works once and expires in {{.valid_for}}. If you did not expect this, contact your administrator.</p>`),
 		Variables: []string{"link", "valid_for"},
 		Required:  []string{"link", "valid_for"},
 		Secret:    []string{"link"},
@@ -56,11 +56,11 @@ var SystemTemplates = []SystemTemplate{
 	{
 		Key:     "auth.recovery",
 		Subject: `Reset your password`,
-		Body: `<p>Hello,</p>
+		Body: styled(toneInfo, `Password reset requested`, `<p>Hello,</p>
 <p>We received a request to reset the password of your account. Open the link below to choose a new one.</p>
 <p><a href="{{.link}}">Reset your password</a></p>
-` + linkHint + `
-<p>The link works once and expires in {{.valid_for}}. If you did not ask for this, you can ignore this message: your password stays unchanged.</p>`,
+`+linkHint+`
+<p>The link works once and expires in {{.valid_for}}. If you did not ask for this, you can ignore this message: your password stays unchanged.</p>`),
 		Variables: []string{"link", "valid_for"},
 		Required:  []string{"link", "valid_for"},
 		Secret:    []string{"link"},
@@ -70,7 +70,7 @@ var SystemTemplates = []SystemTemplate{
 		// the text may hold a link, so all of it is secret.
 		Key:       "auth.message",
 		Subject:   `{{.subject}}`,
-		Body:      `<div style="white-space: pre-wrap">{{.text}}</div>`,
+		Body:      framed(`<div style="white-space: pre-wrap">{{.text}}</div>`),
 		Variables: []string{"subject", "text"},
 		Required:  []string{"subject", "text"},
 		Secret:    []string{"text"},
@@ -78,14 +78,14 @@ var SystemTemplates = []SystemTemplate{
 	{
 		Key:     "warden.share",
 		Subject: `A secret has been shared with you`,
-		Body: `<p>Hello,</p>
+		Body: styled(toneInfo, `A secret was shared with you`, `<p>Hello,</p>
 <p>A secret, <strong>{{.secret_name}}</strong>, has been shared with you.</p>
 {{if .message}}<p>Message from the sender:</p>
 <blockquote>{{.message}}</blockquote>
 {{end}}<p><a href="{{.link}}">Open the secret</a></p>
-` + linkHint + `
+`+linkHint+`
 <p>The link is valid until {{.expires}}. Number of times it can be opened: {{.openings}}.</p>
-<p>Do not forward this message: anyone with the link can open the secret.</p>`,
+<p>Do not forward this message: anyone with the link can open the secret.</p>`),
 		Variables: []string{"link", "secret_name", "expires", "openings", "message"},
 		Required:  []string{"link", "secret_name", "expires", "openings"},
 		Secret:    []string{"link"},
@@ -156,99 +156,99 @@ var SystemTemplates = []SystemTemplate{
 		// never field values. Links open the portal (sign-in required).
 		Key:     "signing.invitation",
 		Subject: `Please sign: {{.document}}`,
-		Body: `<p>Hello {{.signer}},</p>
+		Body: styled(toneInfo, `Please sign {{.document}}`, `<p>Hello {{.signer}},</p>
 <p>{{if .sender}}{{.sender}} asks you{{else}}You are asked{{end}} to sign <strong>{{.document}}</strong>.</p>
 <p><a href="{{.link}}">Open the document</a></p>
-` + linkHint + `
-<p lang="bg">Моля, подпишете документа „{{.document}}“.</p>`,
+`+linkHint+`
+<p lang="bg">Моля, подпишете документа „{{.document}}“.</p>`),
 		Variables: []string{"document", "sender", "signer", "link"},
 		Required:  []string{"document", "signer", "link"},
 	},
 	{
 		Key:     "signing.next_signer",
 		Subject: `Your turn to sign: {{.document}}`,
-		Body: `<p>Hello {{.signer}},</p>
+		Body: styled(toneInfo, `Your turn to sign {{.document}}`, `<p>Hello {{.signer}},</p>
 <p>The previous signers have signed <strong>{{.document}}</strong>{{if .sender}} (sent by {{.sender}}){{end}}. It is your turn now.</p>
 <p><a href="{{.link}}">Open the document</a></p>
-` + linkHint + `
-<p lang="bg">Ваш ред е да подпишете „{{.document}}“.</p>`,
+`+linkHint+`
+<p lang="bg">Ваш ред е да подпишете „{{.document}}“.</p>`),
 		Variables: []string{"document", "sender", "signer", "link"},
 		Required:  []string{"document", "signer", "link"},
 	},
 	{
 		Key:     "signing.certificate_setup",
 		Subject: `Set up your signing certificate`,
-		Body: `<p>Hello {{.signer}},</p>
+		Body: styled(toneInfo, `Set up your signing certificate`, `<p>Hello {{.signer}},</p>
 <p>To sign documents you need a personal signing certificate protected by a PIN that only you know. Setting it up takes a minute.</p>
 <p><a href="{{.link}}">Set up my certificate</a></p>
-` + linkHint,
+`+linkHint),
 		Variables: []string{"signer", "link"},
 		Required:  []string{"signer", "link"},
 	},
 	{
 		Key:     "signing.reminder",
 		Subject: `Reminder: please sign {{.document}}`,
-		Body: `<p>Hello {{.signer}},</p>
+		Body: styled(toneWarning, `Reminder {{.reminder_no}}: {{.document}} waits for your signature`, `<p>Hello {{.signer}},</p>
 <p>This is reminder {{.reminder_no}}: <strong>{{.document}}</strong>{{if .sender}} from {{.sender}}{{end}} still waits for your signature.</p>
 <p><a href="{{.link}}">Open the document</a></p>
-` + linkHint + `
-<p lang="bg">Напомняне: документът „{{.document}}“ очаква вашия подпис.</p>`,
+`+linkHint+`
+<p lang="bg">Напомняне: документът „{{.document}}“ очаква вашия подпис.</p>`),
 		Variables: []string{"document", "sender", "signer", "link", "reminder_no"},
 		Required:  []string{"document", "signer", "link", "reminder_no"},
 	},
 	{
 		Key:     "signing.completed",
 		Subject: `Signed by everyone: {{.document}}`,
-		Body: `<p>Hello{{if .recipient}} {{.recipient}}{{end}},</p>
+		Body: styled(toneSuccess, `Signed by everyone: {{.document}}`, `<p>Hello{{if .recipient}} {{.recipient}}{{end}},</p>
 <p>Everyone has signed <strong>{{.document}}</strong>. The signed document and its audit trail are available.</p>
 <p><a href="{{.link}}">Open the document</a></p>
-` + linkHint + `
-<p lang="bg">Документът „{{.document}}“ е подписан от всички страни.</p>`,
+`+linkHint+`
+<p lang="bg">Документът „{{.document}}“ е подписан от всички страни.</p>`),
 		Variables: []string{"document", "recipient", "link"},
 		Required:  []string{"document", "link"},
 	},
 	{
 		Key:     "signing.declined",
 		Subject: `Declined: {{.document}}`,
-		Body: `<p>Hello{{if .recipient}} {{.recipient}}{{end}},</p>
+		Body: styled(toneDanger, `Declined: {{.document}}`, `<p>Hello{{if .recipient}} {{.recipient}}{{end}},</p>
 <p>{{.signer}} declined to sign <strong>{{.document}}</strong>, so the signing was cancelled.</p>
 <p>Reason given:</p>
 <blockquote>{{.reason}}</blockquote>
 <p><a href="{{.link}}">Open the submission</a></p>
-` + linkHint,
+`+linkHint),
 		Variables: []string{"document", "signer", "reason", "recipient", "link"},
 		Required:  []string{"document", "signer", "reason", "link"},
 	},
 	{
 		Key:     "signing.cancelled",
 		Subject: `Cancelled: {{.document}}`,
-		Body: `<p>Hello{{if .recipient}} {{.recipient}}{{end}},</p>
+		Body: styled(toneWarning, `Cancelled: {{.document}}`, `<p>Hello{{if .recipient}} {{.recipient}}{{end}},</p>
 <p>The signing of <strong>{{.document}}</strong> was cancelled. You no longer need to sign it.</p>
 <p>Reason given:</p>
 <blockquote>{{.reason}}</blockquote>
 <p><a href="{{.link}}">Open the submission</a></p>
-` + linkHint,
+`+linkHint),
 		Variables: []string{"document", "reason", "recipient", "link"},
 		Required:  []string{"document", "reason", "link"},
 	},
 	{
 		Key:     "signing.expired",
 		Subject: `Expired: {{.document}}`,
-		Body: `<p>Hello{{if .recipient}} {{.recipient}}{{end}},</p>
+		Body: styled(toneDanger, `Expired: {{.document}}`, `<p>Hello{{if .recipient}} {{.recipient}}{{end}},</p>
 <p>The signing of <strong>{{.document}}</strong> expired before everyone signed. It can no longer be signed.</p>
 <p><a href="{{.link}}">Open the submission</a></p>
-` + linkHint,
+`+linkHint),
 		Variables: []string{"document", "recipient", "link"},
 		Required:  []string{"document", "link"},
 	},
 	{
 		Key:     "signing.certificate_locked",
 		Subject: `Your signing certificate is locked`,
-		Body: `<p>Hello {{.signer}},</p>
+		Body: styled(toneDanger, `Your signing certificate is locked`, `<p>Hello {{.signer}},</p>
 <p>Your signing certificate was locked after too many wrong PINs. You can sign again after {{.locked_until}}.</p>
 <p>If you did not try to sign, tell your administrator.</p>
 <p><a href="{{.link}}">My signing certificate</a></p>
-` + linkHint,
+`+linkHint),
 		Variables: []string{"signer", "locked_until", "link"},
 		Required:  []string{"signer", "locked_until", "link"},
 	},
@@ -258,72 +258,72 @@ var SystemTemplates = []SystemTemplate{
 		// Reasons and notes never appear in subjects.
 		Key:     "hr.request_submitted",
 		Subject: `Leave request: {{.EmployeeName}}, {{.StartDate}} – {{.EndDate}}`,
-		Body: `<p>Hello{{if .ApproverName}} {{.ApproverName}}{{end}},</p>
+		Body: styled(toneInfo, `Leave request: {{.EmployeeName}}`, `<p>Hello{{if .ApproverName}} {{.ApproverName}}{{end}},</p>
 <p>{{.EmployeeName}} asks for <strong>{{.AbsenceType}}</strong> from {{.StartDate}} to {{.EndDate}} ({{.Days}} days).</p>
 {{if .Reason}}<p>Reason given:</p>
 <blockquote>{{.Reason}}</blockquote>
 {{end}}<p><a href="{{.ReviewURL}}">Review leave requests</a></p>
 <p>If the link does not open, copy this address into your browser:<br>{{.ReviewURL}}</p>
-<p lang="bg">{{.EmployeeName}} подаде заявка за отпуск от {{.StartDate}} до {{.EndDate}} ({{.Days}} дни).</p>`,
+<p lang="bg">{{.EmployeeName}} подаде заявка за отпуск от {{.StartDate}} до {{.EndDate}} ({{.Days}} дни).</p>`),
 		Variables: []string{"ApproverName", "EmployeeName", "AbsenceType", "StartDate", "EndDate", "Days", "Reason", "ReviewURL"},
 		Required:  []string{"EmployeeName", "AbsenceType", "StartDate", "EndDate", "Days", "ReviewURL"},
 	},
 	{
 		Key:     "hr.request_approved",
 		Subject: `Leave approved: {{.StartDate}} – {{.EndDate}}`,
-		Body: `<p>Hello{{if .EmployeeName}} {{.EmployeeName}}{{end}},</p>
+		Body: styled(toneSuccess, `Leave approved`, `<p>Hello{{if .EmployeeName}} {{.EmployeeName}}{{end}},</p>
 <p>Your <strong>{{.AbsenceType}}</strong> from {{.StartDate}} to {{.EndDate}} ({{.Days}} days) was approved{{if .ReviewerName}} by {{.ReviewerName}}{{end}}.</p>
 <p><a href="{{.RequestURL}}">Open the request</a></p>
 <p>If the link does not open, copy this address into your browser:<br>{{.RequestURL}}</p>
-<p lang="bg">Вашият отпуск от {{.StartDate}} до {{.EndDate}} е одобрен.</p>`,
+<p lang="bg">Вашият отпуск от {{.StartDate}} до {{.EndDate}} е одобрен.</p>`),
 		Variables: []string{"EmployeeName", "AbsenceType", "StartDate", "EndDate", "Days", "ReviewerName", "RequestURL"},
 		Required:  []string{"AbsenceType", "StartDate", "EndDate", "Days", "RequestURL"},
 	},
 	{
 		Key:     "hr.request_rejected",
 		Subject: `Leave rejected: {{.StartDate}} – {{.EndDate}}`,
-		Body: `<p>Hello{{if .EmployeeName}} {{.EmployeeName}}{{end}},</p>
+		Body: styled(toneDanger, `Leave rejected`, `<p>Hello{{if .EmployeeName}} {{.EmployeeName}}{{end}},</p>
 <p>Your <strong>{{.AbsenceType}}</strong> from {{.StartDate}} to {{.EndDate}} ({{.Days}} days) was rejected{{if .ReviewerName}} by {{.ReviewerName}}{{end}}.</p>
 {{if .ReviewNotes}}<p>Notes:</p>
 <blockquote>{{.ReviewNotes}}</blockquote>
 {{end}}<p><a href="{{.RequestURL}}">Open the request</a></p>
 <p>If the link does not open, copy this address into your browser:<br>{{.RequestURL}}</p>
-<p lang="bg">Вашата заявка за отпуск от {{.StartDate}} до {{.EndDate}} е отхвърлена.</p>`,
+<p lang="bg">Вашата заявка за отпуск от {{.StartDate}} до {{.EndDate}} е отхвърлена.</p>`),
 		Variables: []string{"EmployeeName", "AbsenceType", "StartDate", "EndDate", "Days", "ReviewerName", "ReviewNotes", "RequestURL"},
 		Required:  []string{"AbsenceType", "StartDate", "EndDate", "Days", "RequestURL"},
 	},
 	{
 		Key:     "hr.request_revoked",
 		Subject: `Leave revoked: {{.StartDate}} – {{.EndDate}}`,
-		Body: `<p>Hello{{if .EmployeeName}} {{.EmployeeName}}{{end}},</p>
+		Body: styled(toneWarning, `Leave revoked`, `<p>Hello{{if .EmployeeName}} {{.EmployeeName}}{{end}},</p>
 <p>Your approved <strong>{{.AbsenceType}}</strong> from {{.StartDate}} to {{.EndDate}} ({{.Days}} days) was revoked{{if .ReviewerName}} by {{.ReviewerName}}{{end}}. The days are back in your allowance.</p>
 {{if .Reason}}<p>Reason given:</p>
 <blockquote>{{.Reason}}</blockquote>
 {{end}}<p><a href="{{.RequestURL}}">Open the request</a></p>
 <p>If the link does not open, copy this address into your browser:<br>{{.RequestURL}}</p>
-<p lang="bg">Одобреният ви отпуск от {{.StartDate}} до {{.EndDate}} е отменен.</p>`,
+<p lang="bg">Одобреният ви отпуск от {{.StartDate}} до {{.EndDate}} е отменен.</p>`),
 		Variables: []string{"EmployeeName", "AbsenceType", "StartDate", "EndDate", "Days", "ReviewerName", "Reason", "RequestURL"},
 		Required:  []string{"AbsenceType", "StartDate", "EndDate", "Days", "RequestURL"},
 	},
 	{
 		Key:     "hr.signing_failed",
 		Subject: `Leave form not signed: {{.EmployeeName}}, {{.StartDate}} – {{.EndDate}}`,
-		Body: `<p>Hello{{if .RecipientName}} {{.RecipientName}}{{end}},</p>
+		Body: styled(toneDanger, `Leave form not signed`, `<p>Hello{{if .RecipientName}} {{.RecipientName}}{{end}},</p>
 <p>The leave form for {{.EmployeeName}}'s <strong>{{.AbsenceType}}</strong> from {{.StartDate}} to {{.EndDate}} was not signed ({{.Outcome}}). The request is pending again and needs a new review.</p>
 <p><a href="{{.RequestURL}}">Open the request</a></p>
 <p>If the link does not open, copy this address into your browser:<br>{{.RequestURL}}</p>
-<p lang="bg">Формулярът за отпуск не е подписан; заявката отново очаква преглед.</p>`,
+<p lang="bg">Формулярът за отпуск не е подписан; заявката отново очаква преглед.</p>`),
 		Variables: []string{"RecipientName", "EmployeeName", "AbsenceType", "StartDate", "EndDate", "Outcome", "RequestURL"},
 		Required:  []string{"EmployeeName", "AbsenceType", "StartDate", "EndDate", "Outcome", "RequestURL"},
 	},
 	{
 		Key:     "hr.allowance_overdrawn",
 		Subject: `Allowance overdrawn: {{.EmployeeName}}, {{.Year}}`,
-		Body: `<p>Hello,</p>
+		Body: styled(toneWarning, `Allowance overdrawn: {{.EmployeeName}}, {{.Year}}`, `<p>Hello,</p>
 <p>An approved <strong>{{.AbsenceType}}</strong> left {{.EmployeeName}} with {{.Remaining}} days in {{.Year}}. Check the allowance.</p>
 <p><a href="{{.RequestURL}}">Open the request</a></p>
 <p>If the link does not open, copy this address into your browser:<br>{{.RequestURL}}</p>
-<p lang="bg">Полагаемият отпуск на {{.EmployeeName}} за {{.Year}} е надвишен.</p>`,
+<p lang="bg">Полагаемият отпуск на {{.EmployeeName}} за {{.Year}} е надвишен.</p>`),
 		Variables: []string{"EmployeeName", "AbsenceType", "Year", "Remaining", "RequestURL"},
 		Required:  []string{"EmployeeName", "AbsenceType", "Year", "Remaining", "RequestURL"},
 	},
@@ -334,12 +334,12 @@ var SystemTemplates = []SystemTemplate{
 		// shown.
 		Key:     "teleport.invite",
 		Subject: `Your Teleport account on {{.display_name}}`,
-		Body: `<p>Hello,</p>
+		Body: styled(toneInfo, `Your Teleport account on {{.display_name}}`, `<p>Hello,</p>
 <p>A Teleport user, <strong>{{.teleport_username}}</strong>, was created for you on the cluster <strong>{{.display_name}}</strong> ({{.cluster_name}}). Open the link below to set your password and multi-factor authentication.</p>
 <p><a href="{{.invite_url}}">Set up my Teleport account</a></p>
 <p>If the link does not open, copy this address into your browser:<br>{{.invite_url}}</p>
 <p>The link works once and expires at {{.expires_at}}. You can also use Teleport through the portal.</p>
-<p>If you did not expect this message, tell your administrator.</p>`,
+<p>If you did not expect this message, tell your administrator.</p>`),
 		Variables: []string{"invite_url", "expires_at", "teleport_username", "cluster_id", "display_name", "cluster_name"},
 		Required:  []string{"invite_url", "expires_at", "teleport_username", "display_name", "cluster_name"},
 		Secret:    []string{"invite_url"},
@@ -351,7 +351,7 @@ var SystemTemplates = []SystemTemplate{
 		// Optional parts render only when given.
 		Key:     "teleport.alert",
 		Subject: `Teleport alert{{if .rule_name}} {{.rule_name}}{{end}}: {{.display_name}}`,
-		Body: `<p>Hello,</p>
+		Body: styled(toneDanger, `Teleport alert{{if .rule_name}}: {{.rule_name}}{{end}}`, `<p>Hello,</p>
 <p>{{if .rule_name}}The alert rule <strong>{{.rule_name}}</strong> was triggered{{else}}An alert was raised{{end}} on the Teleport cluster <strong>{{.display_name}}</strong> ({{.cluster_name}}) at {{.time}}.</p>
 {{if .summary}}<p>{{.summary}}</p>
 {{end}}<ul>
@@ -362,7 +362,7 @@ var SystemTemplates = []SystemTemplate{
 {{end}}{{if .offline_since}}<li>Offline since: {{.offline_since}}</li>
 {{end}}{{if and .count (ne .count "1")}}<li>{{.count}} events within {{.window_minutes}} minutes</li>
 {{end}}</ul>
-<p>Open the Teleport module in the portal for details.</p>`,
+<p>Open the Teleport module in the portal for details.</p>`),
 		Variables: []string{"condition", "rule_id", "rule_name", "cluster_id", "display_name", "cluster_name", "event_id", "event_type", "event_code",
 			"user", "resource", "summary", "time", "count", "window_minutes", "resource_id", "kind", "hostname", "offline_since"},
 		Required: []string{"condition", "display_name", "cluster_name", "time"},
@@ -370,10 +370,10 @@ var SystemTemplates = []SystemTemplate{
 	{
 		Key:     "teleport.cluster_unreachable",
 		Subject: `Teleport cluster unreachable: {{.display_name}}`,
-		Body: `<p>Hello,</p>
+		Body: styled(toneDanger, `Teleport cluster unreachable: {{.display_name}}`, `<p>Hello,</p>
 <p>The portal can no longer reach the Teleport cluster <strong>{{.display_name}}</strong> ({{.cluster_name}}).{{if .last_contact_at}} Last contact: {{.last_contact_at}}.{{end}}</p>
 {{if .status_reason}}<p>{{.status_reason}}</p>
-{{end}}<p>Status: {{.status}}. Check the cluster's address and the network path from the portal.</p>`,
+{{end}}<p>Status: {{.status}}. Check the cluster's address and the network path from the portal.</p>`),
 		Variables: []string{"cluster_id", "display_name", "cluster_name", "status", "status_reason", "last_contact_at", "expires_at"},
 		Required:  []string{"display_name", "cluster_name", "status", "status_reason"},
 	},
@@ -382,11 +382,11 @@ var SystemTemplates = []SystemTemplate{
 		// access identity for portal terminals, nears or passed its expiry.
 		Key:     "teleport.credential_expiring",
 		Subject: `Teleport credential expiring: {{.display_name}}`,
-		Body: `<p>Hello,</p>
+		Body: styled(toneWarning, `Teleport credential expiring: {{.display_name}}`, `<p>Hello,</p>
 <p>The {{if eq .credential "access_identity"}}access identity for portal terminals{{else}}management credential{{end}} of the Teleport cluster <strong>{{.display_name}}</strong> ({{.cluster_name}}) is about to expire or has expired{{if .expires_at}} (expiry: {{.expires_at}}){{end}}.</p>
 {{if .status_reason}}<p>{{.status_reason}}</p>
 {{end}}<p>Replace it in time: {{if eq .credential "access_identity"}}portal terminals stop working{{else}}the portal cannot manage the cluster{{end}} once it has expired.</p>
-<p>Status: {{.status}}.</p>`,
+<p>Status: {{.status}}.</p>`),
 		Variables: []string{"cluster_id", "display_name", "cluster_name", "status", "status_reason", "last_contact_at", "expires_at", "credential"},
 		Required:  []string{"display_name", "cluster_name", "status", "status_reason"},
 	},
