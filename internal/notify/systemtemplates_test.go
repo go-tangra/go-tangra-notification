@@ -3,6 +3,7 @@ package notify
 import (
 	"context"
 	"errors"
+	"fmt"
 	"maps"
 	"sort"
 	"strings"
@@ -233,7 +234,7 @@ func TestCertificatesExpiringTemplate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sent.Subject != "2 certificate(s) expire within 7 days" || !strings.Contains(sent.Body, `<div style="white-space: pre-wrap">`) ||
+	if sent.Subject != "⚠ 2 certificate(s) expire within 7 days" ||
 		!strings.Contains(sent.Body, "&lt;b&gt;b&lt;/b&gt;") || !strings.Contains(sent.Body, "a.example.org") || !strings.Contains(sent.Body, "Acme") {
 		t.Fatalf("rendered %+v", sent)
 	}
@@ -250,14 +251,44 @@ func TestCertificatesExpiringReminder(t *testing.T) {
 		"certificates": "- www.example.org — serial 0a1b — expires 2026-12-10T08:00:00Z (9 day(s) left) — https://portal.test/lcm/certificates?id=c1\n- <i>x</i> — id c2 — expires 2026-12-12T08:00:00Z (11 day(s) left)",
 		"link":         "https://portal.test/lcm/certificates"}
 	sent, _ := teleportRender(t, "lcm.certificates_expiring", vars)
-	if sent.Subject != "2 certificate(s) expire within 15 days" {
+	if sent.Subject != "⚠ 2 certificate(s) expire within 15 days" {
 		t.Fatalf("subject %q", sent.Subject)
 	}
-	for _, want := range []string{"serial 0a1b", "(9 day(s) left)", "https://portal.test/lcm/certificates?id=c1", "&lt;i&gt;x&lt;/i&gt;",
+	for _, want := range []string{"<strong>www.example.org</strong>", "serial 0a1b", "(9 day(s) left)", `<a href="https://portal.test/lcm/certificates?id=c1">Open</a>`, "&lt;i&gt;x&lt;/i&gt;", "⚠ Certificates expire soon",
 		`href="https://portal.test/lcm/certificates"`, "Open the certificates"} {
 		if !strings.Contains(sent.Body, want) {
 			t.Errorf("body lacks %q:\n%s", want, sent.Body)
 		}
+	}
+}
+
+// TestCertificatesExpiringUrgency: rows are red at <= 3 days left and
+// amber at <= 7; any red row turns the banner and subject red. "(13 day"
+// is not mistaken for "(3 day".
+func TestCertificatesExpiringUrgency(t *testing.T) {
+	line := func(name string, left int) string {
+		return fmt.Sprintf("- %s — serial 0a — expires 2026-12-10T08:00:00Z (%d day(s) left)", name, left)
+	}
+	vars := map[string]string{"days": "15", "count": "3",
+		"certificates": strings.Join([]string{line("red.example.org", 2), line("amber.example.org", 6), line("calm.example.org", 13)}, "\n")}
+	sent, _ := teleportRender(t, "lcm.certificates_expiring", vars)
+	if !strings.HasPrefix(sent.Subject, "✖ 3 certificate(s)") || !strings.Contains(sent.Body, "✖ Certificates expire within 3 days") {
+		t.Fatalf("urgent digest: %q\n%s", sent.Subject, sent.Body)
+	}
+	row := func(name string) string {
+		i := strings.Index(sent.Body, "<strong>"+name+"</strong>")
+		if i < 0 {
+			t.Fatalf("no row for %s:\n%s", name, sent.Body)
+		}
+		return sent.Body[strings.LastIndex(sent.Body[:i], "<tr>"):i]
+	}
+	if !strings.Contains(row("red.example.org"), "#ffebe9") || !strings.Contains(row("amber.example.org"), "#fff8c5") ||
+		strings.Contains(row("calm.example.org"), "#ffebe9") || strings.Contains(row("calm.example.org"), "#fff8c5") {
+		t.Fatalf("row colours wrong:\n%s", sent.Body)
+	}
+	vars["certificates"] = line("calm.example.org", 13)
+	if sent, _ = teleportRender(t, "lcm.certificates_expiring", vars); !strings.HasPrefix(sent.Subject, "⚠") || strings.Contains(sent.Body, "#ffebe9") {
+		t.Fatalf("13 days read as 3: %q\n%s", sent.Subject, sent.Body)
 	}
 }
 

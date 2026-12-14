@@ -104,6 +104,9 @@ var funcs = template.FuncMap{
 		return out
 	},
 	"contains": func(s, sub string) bool { return strings.Contains(s, sub) },
+	// split cuts s at every sep (for fields of a pre-rendered line).
+	"split":      func(s, sep string) []string { return strings.Split(s, sep) },
+	"trimPrefix": strings.TrimPrefix,
 }
 
 // Compiled is a parsed subject + body.
