@@ -473,3 +473,20 @@ func TestDeployerDeploymentFinishedRenders(t *testing.T) {
 		t.Fatalf("failed:\n%s\n%s", sent.Subject, sent.Body)
 	}
 }
+
+// TestSystemTemplatesStyled: every built-in e-mail uses the shared look:
+// the common frame, a coloured banner (auth.message aside: its text is
+// pre-rendered) and buttons instead of bare link paragraphs.
+func TestSystemTemplatesStyled(t *testing.T) {
+	for _, st := range SystemTemplates {
+		if !strings.HasPrefix(st.Body, frameStart) || !strings.HasSuffix(st.Body, "</div>") {
+			t.Errorf("%s: not in the common frame", st.Key)
+		}
+		if st.Key != "auth.message" && !strings.Contains(st.Body, "border-left:6px solid") {
+			t.Errorf("%s: no banner", st.Key)
+		}
+		if primaryLink.MatchString(st.Body) || strings.Contains(st.Body, "<blockquote>") {
+			t.Errorf("%s: unstyled link or quote left", st.Key)
+		}
+	}
+}
