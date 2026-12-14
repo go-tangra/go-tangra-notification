@@ -31,6 +31,8 @@ subject or body uses.
 | `default` | `{{default "there" .name}}` | `there` when `name` is empty |
 | `date` | `{{date "2006-01-02"}}` | today's date (UTC) in Go layout |
 | `join` | `{{join ", " .a .b}}` | `a, b` |
+| `lines` | `{{range lines .results}}<li>{{.}}</li>{{end}}` | one item per non-blank line of `results` |
+| `contains` | `{{if contains .status "fail"}}...{{end}}` | true when `status` contains `fail` |
 
 Go template actions such as `{{if .message}}...{{end}}` work too.
 

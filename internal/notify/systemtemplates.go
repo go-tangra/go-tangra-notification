@@ -110,19 +110,32 @@ var SystemTemplates = []SystemTemplate{
 		// deployer: every job of a target run finished (status completed,
 		// partial, failed or cancelled). results is one line per
 		// configuration ("name — status: message"); link opens the run.
-		Key:     "deployer.deployment_finished",
-		Subject: `Deployment {{.status}}: {{.target}}`,
-		Body: `<p>Hello,</p>
-<p>The deployment to the target <strong>{{.target}}</strong> finished with status <strong>{{.status}}</strong>{{if .finished_at}} at {{.finished_at}}{{end}}.</p>
-<ul>
-<li>Triggered by: {{.triggered_by}}</li>
-{{if .certificate}}<li>Certificate: {{.certificate}}</li>
-{{end}}<li>Configurations: {{.succeeded}} of {{.total}} succeeded{{if and .failed (ne .failed "0")}}, {{.failed}} failed{{end}}</li>
-{{if .duration}}<li>Duration: {{.duration}}</li>
-{{end}}</ul>
-{{if .results}}<div style="white-space: pre-wrap">{{.results}}</div>
-{{end}}{{if .link}}<p><a href="{{.link}}">Open the deployment</a></p>
-{{end}}<p>You receive this because you administer deployments and the target sends status notifications.</p>`,
+		Key: "deployer.deployment_finished",
+		// Coloured by outcome (green completed, amber partial, red failed)
+		// and per configuration line, so a failure stands out. Styles are
+		// inline and static (mail clients drop <style>; html/template
+		// refuses dynamic CSS).
+		Subject: `{{if eq .status "completed"}}✔ Deployment completed{{else if eq .status "partial"}}⚠ Deployment partially failed{{else}}✖ Deployment {{.status}}{{end}}: {{.target}}`,
+		Body: `<div style="font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;color:#1f2328;max-width:640px">
+{{if eq .status "completed"}}<div style="background:#dafbe1;border-left:6px solid #1a7f37;color:#0f5323;padding:12px 16px;border-radius:6px;margin:0 0 16px"><strong style="font-size:16px">✔ Deployment completed</strong><br>All {{.total}} configurations of <strong>{{.target}}</strong> were deployed.</div>
+{{else if eq .status "partial"}}<div style="background:#fff8c5;border-left:6px solid #bf8700;color:#6c4400;padding:12px 16px;border-radius:6px;margin:0 0 16px"><strong style="font-size:16px">⚠ Deployment partially failed</strong><br>{{.failed}} of {{.total}} configurations of <strong>{{.target}}</strong> failed.</div>
+{{else}}<div style="background:#ffebe9;border-left:6px solid #cf222e;color:#82071e;padding:12px 16px;border-radius:6px;margin:0 0 16px"><strong style="font-size:16px">✖ Deployment {{.status}}</strong><br>{{if .failed}}{{.failed}} of {{.total}} configurations{{else}}The deployment{{end}} of <strong>{{.target}}</strong> failed.</div>
+{{end}}<table style="border-collapse:collapse;margin:0 0 16px" cellpadding="0" cellspacing="0">
+<tr><td style="padding:2px 16px 2px 0;color:#59636e">Target</td><td style="padding:2px 0"><strong>{{.target}}</strong></td></tr>
+{{if .certificate}}<tr><td style="padding:2px 16px 2px 0;color:#59636e">Certificate</td><td style="padding:2px 0">{{.certificate}}</td></tr>
+{{end}}<tr><td style="padding:2px 16px 2px 0;color:#59636e">Configurations</td><td style="padding:2px 0"><span style="color:#1a7f37">{{.succeeded}} succeeded</span>{{if and .failed (ne .failed "0")}}, <strong style="color:#cf222e">{{.failed}} failed</strong>{{end}} of {{.total}}</td></tr>
+<tr><td style="padding:2px 16px 2px 0;color:#59636e">Triggered by</td><td style="padding:2px 0">{{.triggered_by}}</td></tr>
+{{if .finished_at}}<tr><td style="padding:2px 16px 2px 0;color:#59636e">Finished</td><td style="padding:2px 0">{{.finished_at}}</td></tr>
+{{end}}{{if .duration}}<tr><td style="padding:2px 16px 2px 0;color:#59636e">Duration</td><td style="padding:2px 0">{{.duration}}</td></tr>
+{{end}}</table>
+{{if .results}}<table style="border-collapse:collapse;width:100%;margin:0 0 16px;border:1px solid #d1d9e0" cellpadding="0" cellspacing="0">
+{{range lines .results}}{{if contains . " — failed"}}<tr><td style="background:#ffebe9;color:#82071e;padding:8px 12px;border-bottom:1px solid #d1d9e0;width:20px;vertical-align:top"><strong>✖</strong></td><td style="background:#ffebe9;color:#82071e;padding:8px 12px;border-bottom:1px solid #d1d9e0"><strong>{{.}}</strong></td></tr>
+{{else if contains . " — completed"}}<tr><td style="color:#1a7f37;padding:8px 12px;border-bottom:1px solid #d1d9e0;width:20px;vertical-align:top">✔</td><td style="padding:8px 12px;border-bottom:1px solid #d1d9e0">{{.}}</td></tr>
+{{else}}<tr><td style="color:#59636e;padding:8px 12px;border-bottom:1px solid #d1d9e0;width:20px;vertical-align:top">•</td><td style="color:#59636e;padding:8px 12px;border-bottom:1px solid #d1d9e0">{{.}}</td></tr>
+{{end}}{{end}}</table>
+{{end}}{{if .link}}<p style="margin:0 0 16px"><a href="{{.link}}" style="display:inline-block;background:{{if eq .status "completed"}}#1a7f37{{else if eq .status "partial"}}#bf8700{{else}}#cf222e{{end}};color:#ffffff;text-decoration:none;padding:8px 16px;border-radius:6px;font-weight:600">Open the deployment</a></p>
+{{end}}<p style="margin:0;color:#59636e;font-size:12px">You receive this because you administer deployments and the target sends status notifications.</p>
+</div>`,
 		Variables: []string{"target", "status", "triggered_by", "certificate", "total", "succeeded", "failed", "finished_at", "duration", "results", "link", "job_id"},
 		Required:  []string{"target", "status", "triggered_by", "total", "succeeded"},
 	},
@@ -371,14 +384,16 @@ var SystemTemplates = []SystemTemplate{
 type SeedResult struct {
 	Created   int
 	Refreshed int
+	Updated   int // unedited templates moved to the new built-in wording
 }
 
 // EnsureSystemTemplates inserts the system templates missing from the
 // platform tenant and refreshes the built-in wording and variable sets of
-// existing ones; subject and body are never overwritten (operator edits
-// survive restarts and upgrades). A key that cannot be seeded (a template
-// of that name already exists) does not stop the others; every failure is
-// returned.
+// existing ones. A template nobody has edited (never saved by a user, or
+// still the built-in wording) follows the built-in: its subject and body
+// move to the new wording too. An operator's edit is never overwritten. A
+// key that cannot be seeded (a template of that name already exists) does
+// not stop the others; every failure is returned.
 func (t *Templates) EnsureSystemTemplates(ctx context.Context, tenantID string) (SeedResult, error) {
 	var res SeedResult
 	var errs []error
@@ -398,14 +413,27 @@ func (t *Templates) EnsureSystemTemplates(ctx context.Context, tenantID string) 
 				Details: map[string]any{"name": st.Key, "system_key": st.Key}})
 		case err != nil:
 			errs = append(errs, fmt.Errorf("notify: system template %s: %w", st.Key, err))
-		case row.BuiltinSubject != st.Subject || row.BuiltinBody != st.Body || !slices.Equal(row.Variables, st.Variables) ||
-			!slices.Equal(row.RequiredVariables, st.Required) || !slices.Equal(row.SecretVariables, st.Secret):
-			row.BuiltinSubject, row.BuiltinBody, row.Variables, row.RequiredVariables, row.SecretVariables = st.Subject, st.Body, st.Variables, st.Required, st.Secret
-			if err := t.st.SetTemplateBuiltin(ctx, row); err != nil {
-				errs = append(errs, fmt.Errorf("notify: system template %s: %w", st.Key, err))
-				continue
+		default:
+			follows := row.UpdatedBy == nil || (row.Subject == row.BuiltinSubject && row.Body == row.BuiltinBody)
+			if row.BuiltinSubject != st.Subject || row.BuiltinBody != st.Body || !slices.Equal(row.Variables, st.Variables) ||
+				!slices.Equal(row.RequiredVariables, st.Required) || !slices.Equal(row.SecretVariables, st.Secret) {
+				row.BuiltinSubject, row.BuiltinBody, row.Variables, row.RequiredVariables, row.SecretVariables = st.Subject, st.Body, st.Variables, st.Required, st.Secret
+				if err := t.st.SetTemplateBuiltin(ctx, row); err != nil {
+					errs = append(errs, fmt.Errorf("notify: system template %s: %w", st.Key, err))
+					continue
+				}
+				res.Refreshed++
 			}
-			res.Refreshed++
+			if follows && (row.Subject != st.Subject || row.Body != st.Body) {
+				row.Subject, row.Body = st.Subject, st.Body
+				if err := t.st.UpdateTemplate(ctx, row); err != nil {
+					errs = append(errs, fmt.Errorf("notify: system template %s: %w", st.Key, err))
+					continue
+				}
+				res.Updated++
+				t.emit(audit.Event{Type: audit.TemplateUpdated, TenantID: tenantID, ActorKind: "system", ActorID: "system_templates", SubjectKind: "template", SubjectID: row.ID, Outcome: "ok",
+					Details: map[string]any{"name": row.Name, "system_key": st.Key, "builtin_wording": true}})
+			}
 		}
 	}
 	return res, errors.Join(errs...)

@@ -93,6 +93,17 @@ var funcs = template.FuncMap{
 	},
 	"date": func(layout string) string { return time.Now().UTC().Format(layout) },
 	"join": func(sep string, parts ...string) string { return strings.Join(parts, sep) },
+	// lines splits a multi-line value into its non-blank lines (for range).
+	"lines": func(s string) []string {
+		var out []string
+		for _, l := range strings.Split(s, "\n") {
+			if strings.TrimSpace(l) != "" {
+				out = append(out, l)
+			}
+		}
+		return out
+	},
+	"contains": func(s, sub string) bool { return strings.Contains(s, sub) },
 }
 
 // Compiled is a parsed subject + body.

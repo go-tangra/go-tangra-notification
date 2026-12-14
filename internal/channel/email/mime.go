@@ -17,10 +17,12 @@ import (
 
 var tagRE = regexp.MustCompile(`(?s)<[^>]*>`)
 var blockRE = regexp.MustCompile(`(?i)</(p|div|tr|li|h[1-6])>|<br\s*/?>`)
+var cellRE = regexp.MustCompile(`(?i)</t[dh]>`)
 
 // TextFromHTML derives a plain-text alternative from an HTML body.
 func TextFromHTML(html string) string {
 	s := blockRE.ReplaceAllString(html, "\n")
+	s = cellRE.ReplaceAllString(s, " ")
 	s = tagRE.ReplaceAllString(s, "")
 	s = strings.NewReplacer("&nbsp;", " ", "&amp;", "&", "&lt;", "<", "&gt;", ">", "&quot;", `"`, "&#39;", "'", "&#34;", `"`).Replace(s)
 	lines := strings.Split(s, "\n")
